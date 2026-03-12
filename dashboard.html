@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VIPER BAND 2.0 — P&L Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #1a1d27;
+      --card2: #20243a;
+      --border: #2a2e45;
+      --accent: #4f8ef7;
+      --green: #2dd4a0;
+      --red: #f7615f;
+      --yellow: #f5c542;
+      --text: #e8eaf6;
+      --muted: #7b82a6;
+      --font: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      padding: 32px 24px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .header-left h1 {
+      font-size: 1.7rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .header-left h1 span { color: var(--accent); }
+    .header-left p { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+    .badge {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 18px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: right;
+    }
+    .badge strong { display: block; color: var(--text); font-size: 1rem; }
+
+    /* ── KPI CARDS ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      border-radius: 12px 12px 0 0;
+    }
+    .kpi.blue::before  { background: var(--accent); }
+    .kpi.green::before { background: var(--green); }
+    .kpi.red::before   { background: var(--red); }
+    .kpi.yellow::before{ background: var(--yellow); }
+
+    .kpi-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+    .kpi-value { font-size: 1.75rem; font-weight: 700; }
+    .kpi-value.blue   { color: var(--accent); }
+    .kpi-value.green  { color: var(--green); }
+    .kpi-value.red    { color: var(--red); }
+    .kpi-value.yellow { color: var(--yellow); }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
+
+    /* ── CHARTS ROW ── */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .chart-card h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+    .chart-wrap { position: relative; }
+
+    /* ── BOTTOM ROW ── */
+    .bottom-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    /* ── TABLE ── */
+    .table-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .table-card h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th {
+      text-align: left;
+      color: var(--muted);
+      font-weight: 600;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    td { padding: 10px 10px; border-bottom: 1px solid #1e2136; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(79,142,247,0.04); }
+    .pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 99px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .pill.green { background: rgba(45,212,160,0.15); color: var(--green); }
+    .pill.red   { background: rgba(247,97,95,0.15);  color: var(--red); }
+    .pill.blue  { background: rgba(79,142,247,0.15); color: var(--accent); }
+
+    /* progress bar in table */
+    .bar-bg {
+      width: 80px;
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 3px; background: var(--accent); }
+
+    /* ── WATERFALL FULL WIDTH ── */
+    .full-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 28px;
+    }
+    .full-card h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    /* ── FOOTNOTE ── */
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.75rem;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+    .ref-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(245,197,66,0.08);
+      border: 1px solid rgba(245,197,66,0.2);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.75rem;
+      color: var(--yellow);
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>VIPER BAND 2.0 &mdash; <span>P&amp;L Dashboard</span></h1>
+    <p>Profit &amp; Loss Analysis &nbsp;·&nbsp; USD &nbsp;·&nbsp; SpearUAV</p>
+  </div>
+  <div class="badge">
+    Customer<br>
+    <strong>IDF</strong>
+    &nbsp;&nbsp;&nbsp;
+    Currency<br>
+    <strong>USD</strong>
+  </div>
+</header>
+
+<!-- Ref warning -->
+<div class="ref-note">
+  ⚠️ Engineering Support revenue has a broken reference in the source file — estimated using 9.8% fixed margin applied to cost.
+</div>
+
+<!-- KPI CARDS -->
+<div class="kpi-grid">
+  <div class="kpi blue">
+    <div class="kpi-label">Total Revenue</div>
+    <div class="kpi-value blue">$903K</div>
+    <div class="kpi-sub">8 line items</div>
+  </div>
+  <div class="kpi red">
+    <div class="kpi-label">Cost of Revenue</div>
+    <div class="kpi-value red">$836K</div>
+    <div class="kpi-sub">92.6% of revenue</div>
+  </div>
+  <div class="kpi green">
+    <div class="kpi-label">Gross Profit</div>
+    <div class="kpi-value green">$67K</div>
+    <div class="kpi-sub">7.4% gross margin</div>
+  </div>
+  <div class="kpi yellow">
+    <div class="kpi-label">Target Margin</div>
+    <div class="kpi-value yellow">9.8%</div>
+    <div class="kpi-sub">Fixed margin per item</div>
+  </div>
+</div>
+
+<!-- CHARTS ROW -->
+<div class="charts-row">
+  <div class="chart-card">
+    <h3>Revenue vs Cost by Product</h3>
+    <div class="chart-wrap"><canvas id="barChart" height="230"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <h3>Cost Breakdown</h3>
+    <div class="chart-wrap"><canvas id="pieChart" height="230"></canvas></div>
+  </div>
+</div>
+
+<!-- BOTTOM ROW: table + margin chart -->
+<div class="bottom-row">
+  <div class="table-card">
+    <h3>Product Line Detail</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Qty</th>
+          <th>Revenue</th>
+          <th>Cost</th>
+          <th>Share of Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Viper 300 LWS</td>
+          <td>30</td>
+          <td>$513,035</td>
+          <td>$467,245</td>
+          <td>
+            <div class="bar-bg"><div class="bar-fill" style="width:55.9%"></div></div>
+            <span style="font-size:0.72rem;color:var(--muted)">55.9%</span>
+          </td>
+        </tr>
+        <tr>
+          <td>GCS</td>
+          <td>6</td>
+          <td>$92,928</td>
+          <td>$84,634</td>
+          <td>
+            <div class="bar-bg"><div class="bar-fill" style="width:10.1%"></div></div>
+            <span style="font-size:0.72rem;color:var(--muted)">10.1%</span>
+          </td>
+        </tr>
+        <tr>
+          <td>Simulator</td>
+          <td>1</td>
+          <td>$96,759</td>
+          <td>$88,123</td>
+          <td>
+            <div class="bar-bg"><div class="bar-fill" style="width:10.5%"></div></div>
+            <span style="font-size:0.72rem;color:var(--muted)">10.5%</span>
+          </td>
+        </tr>
+        <tr>
+          <td>MCL</td>
+          <td>5–6</td>
+          <td>$75,865</td>
+          <td>$82,912</td>
+          <td>
+            <div class="bar-bg"><div class="bar-fill" style="width:9.9%"></div></div>
+            <span style="font-size:0.72rem;color:var(--muted)">9.9%</span>
+          </td>
+        </tr>
+        <tr>
+          <td>Operational Support</td>
+          <td>5</td>
+          <td>$69,099</td>
+          <td>$29,167</td>
+          <td>
+            <div class="bar-bg"><div class="bar-fill" style="width:3.5%"></div></div>
+            <span style="font-size:0.72rem;color:var(--muted)">3.5%</span>
+          </td>
+        </tr>
+        <tr>
+          <td>Warranty</td>
+          <td>1</td>
+          <td>$37,052</td>
+          <td>$33,765</td>
+          <td>
+            <div class="bar-bg"><div class="bar-fill" style="width:4.0%"></div></div>
+            <span style="font-size:0.72rem;color:var(--muted)">4.0%</span>
+          </td>
+        </tr>
+        <tr>
+          <td>Launchers</td>
+          <td>30</td>
+          <td>$44,469</td>
+          <td>$40,500</td>
+          <td>
+            <div class="bar-bg"><div class="bar-fill" style="width:4.8%"></div></div>
+            <span style="font-size:0.72rem;color:var(--muted)">4.8%</span>
+          </td>
+        </tr>
+        <tr>
+          <td>Engineering Support</td>
+          <td>1</td>
+          <td><span style="color:var(--yellow)">~$10,980*</span></td>
+          <td>$10,000</td>
+          <td>
+            <div class="bar-bg"><div class="bar-fill" style="width:1.2%"></div></div>
+            <span style="font-size:0.72rem;color:var(--muted)">1.2%</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="chart-card">
+    <h3>Gross Margin per Product</h3>
+    <div class="chart-wrap"><canvas id="marginChart" height="280"></canvas></div>
+  </div>
+</div>
+
+<!-- WATERFALL -->
+<div class="full-card">
+  <h3>P&amp;L Waterfall</h3>
+  <div class="chart-wrap"><canvas id="waterfallChart" height="120"></canvas></div>
+</div>
+
+<footer>
+  Data sourced from PNL.xlsx &nbsp;·&nbsp; VIPER BAND 2.0 &nbsp;·&nbsp; SpearUAV &nbsp;·&nbsp; *Engineering Support revenue estimated (broken Excel reference in source)
+</footer>
+
+<script>
+const COLORS = {
+  blue:   '#4f8ef7',
+  green:  '#2dd4a0',
+  red:    '#f7615f',
+  yellow: '#f5c542',
+  purple: '#a78bfa',
+  orange: '#fb923c',
+  pink:   '#f472b6',
+  teal:   '#22d3ee',
+};
+
+const products = [
+  'Viper 300 LWS',
+  'Simulator',
+  'GCS',
+  'MCL',
+  'Op. Support',
+  'Warranty',
+  'Launchers',
+  'Eng. Support*',
+];
+const revenues = [513035, 96759, 92928, 75865, 69099, 37052, 44469, 10980];
+const costs    = [467245, 88123, 84634, 82912, 29167, 33765, 40500, 10000];
+
+const gridColor = 'rgba(255,255,255,0.06)';
+const tickColor = '#7b82a6';
+const chartDefaults = {
+  color: tickColor,
+  font: { family: "'Segoe UI', system-ui, sans-serif", size: 11 },
+};
+
+// ── BAR CHART ──
+new Chart(document.getElementById('barChart'), {
+  type: 'bar',
+  data: {
+    labels: products,
+    datasets: [
+      {
+        label: 'Revenue',
+        data: revenues,
+        backgroundColor: 'rgba(79,142,247,0.75)',
+        borderRadius: 4,
+        borderSkipped: false,
+      },
+      {
+        label: 'Cost',
+        data: costs,
+        backgroundColor: 'rgba(247,97,95,0.65)',
+        borderRadius: 4,
+        borderSkipped: false,
+      },
+    ],
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { labels: { color: tickColor, boxWidth: 12, font: { size: 11 } } },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` ${ctx.dataset.label}: $${ctx.parsed.y.toLocaleString()}`,
+        },
+      },
+    },
+    scales: {
+      x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+      y: {
+        ticks: {
+          color: tickColor,
+          callback: v => '$' + (v >= 1000 ? (v/1000).toFixed(0)+'K' : v),
+        },
+        grid: { color: gridColor },
+      },
+    },
+  },
+});
+
+// ── PIE CHART ──
+const pieColors = [
+  COLORS.blue, COLORS.teal, COLORS.purple, COLORS.orange,
+  COLORS.green, COLORS.pink, COLORS.yellow, COLORS.red,
+];
+new Chart(document.getElementById('pieChart'), {
+  type: 'doughnut',
+  data: {
+    labels: products,
+    datasets: [{
+      data: costs,
+      backgroundColor: pieColors,
+      borderColor: '#1a1d27',
+      borderWidth: 2,
+      hoverOffset: 8,
+    }],
+  },
+  options: {
+    responsive: true,
+    cutout: '62%',
+    plugins: {
+      legend: {
+        position: 'right',
+        labels: {
+          color: tickColor,
+          boxWidth: 10,
+          font: { size: 10 },
+          padding: 10,
+        },
+      },
+      tooltip: {
+        callbacks: {
+          label: ctx => {
+            const pct = ((ctx.parsed / costs.reduce((a,b)=>a+b,0))*100).toFixed(1);
+            return ` $${ctx.parsed.toLocaleString()} (${pct}%)`;
+          },
+        },
+      },
+    },
+  },
+});
+
+// ── MARGIN BAR ──
+const margins = revenues.map((r,i) => +((( r - costs[i]) / r)*100).toFixed(1));
+const marginColors = margins.map(m => m >= 0 ? 'rgba(45,212,160,0.75)' : 'rgba(247,97,95,0.75)');
+
+new Chart(document.getElementById('marginChart'), {
+  type: 'bar',
+  data: {
+    labels: products,
+    datasets: [{
+      label: 'Gross Margin %',
+      data: margins,
+      backgroundColor: marginColors,
+      borderRadius: 4,
+      borderSkipped: false,
+    }],
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.x.toFixed(1)}%` } },
+    },
+    scales: {
+      x: {
+        ticks: { color: tickColor, callback: v => v + '%' },
+        grid: { color: gridColor },
+      },
+      y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: 'transparent' } },
+    },
+  },
+});
+
+// ── WATERFALL ──
+const totalRev  = revenues.reduce((a,b)=>a+b,0);
+const totalCost = costs.reduce((a,b)=>a+b,0);
+const grossProfit = totalRev - totalCost;
+
+// Waterfall: Revenue bar, then Cost as floating bar going down, then Gross Profit
+const waterfallLabels = ['Total Revenue', 'Cost of Revenue', 'Gross Profit'];
+// Floating bars: [bottom, top]
+const waterfallData = [
+  { x: 'Total Revenue',   y: [0, totalRev]  },
+  { x: 'Cost of Revenue', y: [grossProfit, totalRev] },
+  { x: 'Gross Profit',    y: [0, grossProfit] },
+];
+const waterfallColors = [COLORS.blue, COLORS.red, COLORS.green];
+
+new Chart(document.getElementById('waterfallChart'), {
+  type: 'bar',
+  data: {
+    labels: waterfallLabels,
+    datasets: [{
+      data: waterfallData.map(d => d.y),
+      backgroundColor: waterfallColors.map(c => c + 'cc'),
+      borderColor: waterfallColors,
+      borderWidth: 1.5,
+      borderRadius: 5,
+      borderSkipped: false,
+    }],
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => {
+            const [bot, top] = ctx.raw;
+            return ` $${(top - bot).toLocaleString()}`;
+          },
+        },
+      },
+    },
+    scales: {
+      x: {
+        ticks: { color: tickColor, font: { size: 12 } },
+        grid: { color: gridColor },
+      },
+      y: {
+        ticks: {
+          color: tickColor,
+          callback: v => '$' + (v/1000).toFixed(0) + 'K',
+        },
+        grid: { color: gridColor },
+      },
+    },
+  },
+});
+</script>
+</body>
+</html>
